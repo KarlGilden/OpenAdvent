@@ -25,6 +25,8 @@ The editor read and both PATCH routes are owner-only. The date-sensitive routes 
 
 For local November testing, set `ADVENT_MONTH=11` in the server environment and restart the server. This shifts both door availability and the edit cutoff to November for that server. December is the default.
 
+Set `ADVENT_TEST_DATE=2026-11-10` in `server/.env` and restart to freeze the calendar's local date. Change this value to test a different day, or remove it to resume using the real date. Clerk authentication and recorded opening timestamps continue to use the real clock.
+
 Errors use `{ error: { code, message } }` for these calendar routes. Invalid inputs return 400 with `INVALID_REQUEST`. An inaccessible calendar or missing door returns 404 with `NOT_FOUND`. A member without edit access receives 403 with `EDIT_FORBIDDEN`, and an owner attempting to change a past door receives 403 with `PAST_DAY`.
 
 Keep application services and repository interfaces in `src/core`, HTTP routes and configuration in `src/api`, and database adapters in `src/infrastructure`. Add Drizzle tables in `src/infrastructure/data/schema.ts`. Use `npm run db:generate` to generate SQL in `migrations/`, then review it before applying it with `npm run db:migrate`. Configure TLS through the connection URL as required by your database provider.

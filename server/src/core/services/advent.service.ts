@@ -24,11 +24,12 @@ function adventCutoff(
   formatter: Intl.DateTimeFormat,
   includeToday: boolean,
   adventMonth: number,
+  testDate?: Date,
 ): number {
   const parts = formatter.formatToParts(now);
-  const localYear = Number(parts.find(({ type }) => type === "year")?.value);
-  const month = Number(parts.find(({ type }) => type === "month")?.value);
-  const day = Number(parts.find(({ type }) => type === "day")?.value);
+  const localYear = testDate?.getUTCFullYear() ?? Number(parts.find(({ type }) => type === "year")?.value);
+  const month = testDate ? testDate.getUTCMonth() + 1 : Number(parts.find(({ type }) => type === "month")?.value);
+  const day = testDate?.getUTCDate() ?? Number(parts.find(({ type }) => type === "day")?.value);
   if (localYear > year || (localYear === year && month > adventMonth)) return 25;
   return localYear === year && month === adventMonth ? Math.min(includeToday ? day : day - 1, 25) : 0;
 }
@@ -47,13 +48,14 @@ export class AdventService {
     private readonly advents: AdventRepository,
     private readonly now: () => Date = () => new Date(),
     private readonly adventMonth = 12,
+    private readonly testDate?: Date,
   ) {}
 
   async getCalendar(userId: string, adventId: string, formatter: Intl.DateTimeFormat) {
     const calendar = await this.advents.findForMember(userId, adventId);
     if (!calendar) throw calendarNotFound();
 
-    const lastDay = adventCutoff(calendar.year, this.now(), formatter, true, this.adventMonth);
+    const lastDay = adventCutoff(calendar.year, this.now(), formatter, true, this.adventMonth, this.testDate);
     const days = lastDay ? await this.advents.listAvailableDays(userId, adventId, lastDay) : [];
     return { ...calendar, days };
   }
@@ -61,7 +63,7 @@ export class AdventService {
   async openDay(userId: string, adventId: string, day: number, formatter: Intl.DateTimeFormat) {
     const calendar = await this.advents.findForMember(userId, adventId);
     if (!calendar) throw calendarNotFound();
-    if (day > adventCutoff(calendar.year, this.now(), formatter, true, this.adventMonth)) {
+    if (day > adventCutoff(calendar.year, this.now(), formatter, true, this.adventMonth, this.testDate)) {
       throw new ApplicationError("forbidden", "DOOR_LOCKED", "This door is not available yet.");
     }
     if (!await this.advents.recordOpening(userId, adventId, day)) throw calendarNotFound();
@@ -79,7 +81,7 @@ export class AdventService {
   async getEditableDays(userId: string, adventId: string, formatter: Intl.DateTimeFormat) {
     const calendar = await this.findOwnedCalendar(userId, adventId);
     const days = await this.advents.listDays(adventId);
-    const pastDay = adventCutoff(calendar.year, this.now(), formatter, false, this.adventMonth);
+    const pastDay = adventCutoff(calendar.year, this.now(), formatter, false, this.adventMonth, this.testDate);
     return days.map((day) => ({ ...day, isEditable: day.day > pastDay }));
   }
 
@@ -103,7 +105,7 @@ export class AdventService {
     if (typeof content !== "string" || content.includes("\u0000")) {
       throw new ApplicationError("invalid", "INVALID_REQUEST", "Provide valid plain-text door content.");
     }
-    if (day <= adventCutoff(calendar.year, this.now(), formatter, false, this.adventMonth)) {
+    if (day <= adventCutoff(calendar.year, this.now(), formatter, false, this.adventMonth, this.testDate)) {
       throw new ApplicationError("forbidden", "PAST_DAY", "This door's date has passed and its content can no longer be changed.");
     }
     const updated = await this.advents.updateDayContent(adventId, day, content);

@@ -14,36 +14,36 @@ import { HomePage } from './pages/home-page'
 import { JoinPage } from './pages/join-page'
 import { SessionQueryProvider } from './providers/SessionQueryProvider'
 
+interface ReturnLocation {
+  pathname: string
+  search: string
+  hash: string
+}
+
 function AuthLoading() {
   return <PageShell header={null}><Notice role="status">Loading sign-in…</Notice></PageShell>
 }
 
 function PublicHome() {
   const { isLoaded, isSignedIn } = useAuth()
+  const { state } = useLocation()
+  const returnTo = (state as { returnTo?: ReturnLocation } | null)?.returnTo
+  const destination = returnTo && /^\/advent(?:\/|$)/i.test(returnTo.pathname) ? returnTo : null
   if (!isLoaded) return <AuthLoading />
-  if (isSignedIn) return <Navigate to="/advent" replace />
-  return <HomePage login={<LoginButton destination="/advent" />} />
+  if (isSignedIn) return <Navigate to={destination ?? '/advent'} replace />
+  return <HomePage login={<LoginButton
+    destination={destination ? destination.pathname + destination.search : '/advent'}
+    invitationHash={destination?.hash}
+  />} />
 }
 
-function ProtectedPage({
-  title, children, invitation = false,
-}: { title: string; children: ReactNode; invitation?: boolean }) {
+function ProtectedPage({ title, children }: { title: string; children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth()
   const { pathname, search, hash } = useLocation()
 
   if (!isLoaded) return <AuthLoading />
   if (!isSignedIn) {
-    return (
-      <PageShell header={(
-        <>
-          <h1 className={pageTitleClass}>Log in</h1>
-          <p className="mb-6 text-text-on-dark">
-            {invitation ? 'Log in to accept this invitation.' : 'Log in to continue to your calendars.'}
-          </p>
-          <LoginButton destination={pathname + search} invitationHash={invitation ? hash : undefined} />
-        </>
-      )} />
-    )
+    return <Navigate to="/" replace state={{ returnTo: { pathname, search, hash } }} />
   }
 
   return (
@@ -73,6 +73,10 @@ function CalendarRoute({ edit = false }: { edit?: boolean }) {
 }
 
 function NotFoundPage() {
+  const { isLoaded, isSignedIn } = useAuth()
+  if (!isLoaded) return <AuthLoading />
+  if (!isSignedIn) return <Navigate to="/" replace />
+
   return (
     <PageShell header={(
       <>
@@ -90,7 +94,7 @@ export function App() {
     return (
       <Routes>
         <Route path="/" element={<HomePage login={unavailable} />} />
-        <Route path="*" element={<PageShell header={unavailable} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     )
   }
@@ -102,7 +106,7 @@ export function App() {
           <Route path="/" element={<PublicHome />} />
           <Route path="/advent" element={<ProtectedPage title="My calendars"><DashboardPage /></ProtectedPage>} />
           <Route path="/advent/new" element={<ProtectedPage title="Create calendar"><AdventCreationForm /></ProtectedPage>} />
-          <Route path="/advent/join" element={<ProtectedPage title="Join calendar" invitation><JoinPage /></ProtectedPage>} />
+          <Route path="/advent/join" element={<ProtectedPage title="Join calendar"><JoinPage /></ProtectedPage>} />
           <Route path="/advent/:adventId" element={<CalendarRoute />} />
           <Route path="/advent/:adventId/edit" element={<CalendarRoute edit />} />
           <Route path="*" element={<NotFoundPage />} />

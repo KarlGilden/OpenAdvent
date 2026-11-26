@@ -8,6 +8,6 @@ export const queryKeys = {
   calendarView: (sessionId: string | null, adventId: string, timeZone: string, dateKey: string) =>
     [...calendar(sessionId, adventId), timeZone, dateKey] as const,
   editor,
-  editorDays: (sessionId: string | null, adventId: string, timeZone: string) =>
-    [...editor(sessionId, adventId), timeZone] as const,
+  editorDays: (sessionId: string | null, adventId: string, timeZone: string, dateKey: string) =>
+    [...editor(sessionId, adventId), timeZone, dateKey] as const,
 }

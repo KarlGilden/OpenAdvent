@@ -13,8 +13,9 @@ function invalidCalendarRequest() {
 export async function adventRoutes(app: FastifyInstance, options: {
   adventRepository: AdventRepository;
   adventMonth: number | undefined;
+  adventTestDate: Date | undefined;
 }): Promise<void> {
-  const service = new AdventService(options.adventRepository, undefined, options.adventMonth);
+  const service = new AdventService(options.adventRepository, undefined, options.adventMonth, options.adventTestDate);
 
   app.get("/api/advent", async (request) => options.adventRepository.listForMember(request.CurrentUserId!));
 

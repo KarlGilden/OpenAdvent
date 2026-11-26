@@ -10,10 +10,8 @@ export function keepInvitationForSignIn(hash: string) {
 
   try {
     window.sessionStorage.setItem(pendingInvitationKey, token)
-    const { pathname, search } = window.location
-    window.history.replaceState(window.history.state, '', pathname + search)
   } catch {
-    // Keep the invitation link in place if storage is unavailable.
+    // The home route still holds the invitation for an in-page sign-in.
   }
 }
 

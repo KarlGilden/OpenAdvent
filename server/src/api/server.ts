@@ -19,6 +19,7 @@ const app = buildApp({
 	),
 	adventRepository: new DrizzleAdventRepository(database.db),
 	adventMonth: config.adventMonth,
+	adventTestDate: config.adventTestDate,
 	close: database.close,
 });
 

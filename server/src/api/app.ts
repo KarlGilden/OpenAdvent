@@ -13,6 +13,7 @@ interface AppDependencies {
 	userService: Pick<UserService, "getCurrentUser">;
 	adventRepository: AdventRepository;
 	adventMonth?: number;
+	adventTestDate?: Date | undefined;
 	close: () => Promise<void>;
 }
 
@@ -36,6 +37,7 @@ export function buildApp(dependencies: AppDependencies) {
 		app.register(adventRoutes, {
 			adventRepository: dependencies.adventRepository,
 			adventMonth: dependencies.adventMonth,
+			adventTestDate: dependencies.adventTestDate,
 		});
 	});
 
