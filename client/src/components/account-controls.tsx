@@ -9,16 +9,17 @@ import {
 import type { ReactNode } from 'react'
 import { useCurrentUser } from '../api/queries/useCurrentUser'
 import { SessionQueryProvider } from '../providers/SessionQueryProvider'
+import { Button, ButtonLink } from './ui/button'
 
 function SignedInAccount() {
   return (
     <>
       <UserButton />
       <AccountProfile />
-      <a className="account-controls__button" href="/advent">My calendars</a>
-      <a className="account-controls__button" href="/advent/new">Create an Advent</a>
+      <ButtonLink href="/advent">My calendars</ButtonLink>
+      <ButtonLink href="/advent/new">Create an Advent</ButtonLink>
       <SignOutButton redirectUrl="/">
-        <button className="account-controls__button" type="button">Sign out</button>
+        <Button>Sign out</Button>
       </SignOutButton>
     </>
   )
@@ -28,7 +29,7 @@ function AccountProfile() {
   const { data: profile, isError } = useCurrentUser()
 
   return (
-    <div className="account-controls__profile" role="status">
+    <div className="grid min-w-0 text-start text-sm text-text-on-dark wrap-anywhere" role="status">
       {isError ? (
         'Could not load your profile.'
       ) : profile ? (
@@ -53,17 +54,13 @@ export function AccountControls({ children }: { children?: ReactNode } = {}) {
   return (
     <ClerkProvider publishableKey={publishableKey}>
       <SessionQueryProvider>
-        <div className="account-controls">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
           <Show when="signed-out">
             <SignInButton mode="modal">
-              <button className="account-controls__button" type="button">
-                Log in
-              </button>
+              <Button>Log in</Button>
             </SignInButton>
             <SignUpButton mode="modal">
-              <button className="account-controls__button" type="button">
-                Create account
-              </button>
+              <Button>Create account</Button>
             </SignUpButton>
           </Show>
           <Show when="signed-in">

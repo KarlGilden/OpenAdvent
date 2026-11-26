@@ -6,7 +6,12 @@ import type { JoinedCalendar } from '../api/types'
 import { ApiError } from '../api/useFetch'
 import { AccountControls } from './account-controls'
 import { AdventCreationForm } from './advent-creation-form'
+import { CalendarCard } from './calendar-card'
 import { SharedAdventCalendar } from './shared-advent-calendar'
+import { Button } from './ui/button'
+import { Notice } from './ui/notice'
+import { PageShell } from './ui/page-shell'
+import { focusRing, pageTitleClass, panelClass } from './ui/styles'
 
 const pageTitles = {
   '/advent': 'My calendars',
@@ -20,22 +25,23 @@ type AdventPageProps = { path: AdventPath; adventId?: never } | { path: '/advent
 
 export function AdventPage(props: AdventPageProps) {
   return (
-    <main className="app-shell advent-page">
-      <header className="app-header">
-        <a href="/">OpenAdvent</a>
-        <h1>{props.path === '/advent/calendar' ? 'Advent calendar' : pageTitles[props.path]}</h1>
-      </header>
+    <PageShell header={(
+      <>
+        <a href="/" className={`text-accent underline ${focusRing}`}>OpenAdvent</a>
+        <h1 className={pageTitleClass}>{props.path === '/advent/calendar' ? 'Advent calendar' : pageTitles[props.path]}</h1>
+      </>
+    )}>
       <AccountControls>
         <Show when="signed-out">
-          <p className="advent-panel">
+          <Notice>
             {props.path === '/advent/join' ? 'Log in to accept this invitation.' : 'Log in to continue.'}
-          </p>
+          </Notice>
         </Show>
         <Show when="signed-in">
           <SignedInPage {...props} />
         </Show>
       </AccountControls>
-    </main>
+    </PageShell>
   )
 }
 
@@ -54,13 +60,13 @@ function SignedInPage({ path, adventId }: AdventPageProps) {
 function AdventList() {
   const { data: calendars, isError } = useCalendars()
 
-  if (isError && !calendars) return <p className="advent-panel" role="alert">Could not load your calendars. Refresh to try again.</p>
-  if (!calendars) return <p className="advent-panel" role="status">Loading your calendars…</p>
-  if (!calendars.length) return <p className="advent-panel">Calendars you create or join will appear here.</p>
+  if (isError && !calendars) return <Notice role="alert">Could not load your calendars. Refresh to try again.</Notice>
+  if (!calendars) return <Notice role="status">Loading your calendars…</Notice>
+  if (!calendars.length) return <Notice>Calendars you create or join will appear here.</Notice>
   return (
-    <ul className="advent-panel advent-list">
+    <ul className={panelClass} role="list">
       {calendars.map(({ id, name, year }) => (
-        <li key={id}><a href={`/advent/${encodeURIComponent(id)}`}>{name}</a><span>{year}</span></li>
+        <CalendarCard key={id} href={`/advent/${encodeURIComponent(id)}`} name={name} year={year} />
       ))}
     </ul>
   )
@@ -97,19 +103,19 @@ function AdventJoin() {
   }, [attempt, invitation, isValidInvitation, mutateAsync])
 
   if (!isValidInvitation) {
-    return <p role="alert" className="advent-panel">Open a valid invitation link to join an Advent.</p>
+    return <Notice role="alert">Open a valid invitation link to join an Advent.</Notice>
   }
   return (
-    <section className="advent-panel" aria-label="Invitation">
+    <section className={panelClass} aria-label="Invitation">
       {error ? (
         <>
-          <p role="alert">{error}</p>
-          <button className="account-controls__button" type="button" onClick={() => {
+          <p className="mb-4" role="alert">{error}</p>
+          <Button onClick={() => {
             setError('')
             setAttempt((current) => current + 1)
           }}>
             Try again
-          </button>
+          </Button>
         </>
       ) : <p role="status">Joining calendar…</p>}
     </section>

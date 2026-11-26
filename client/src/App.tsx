@@ -1,6 +1,9 @@
 import { useState, type ChangeEvent } from 'react'
 import { AccountControls } from './components/account-controls'
 import { AdventCalendarGrid } from './components/advent-calendar-grid'
+import { Notice } from './components/ui/notice'
+import { PageShell } from './components/ui/page-shell'
+import { calendarFrameClass, focusRing, pageTitleClass } from './components/ui/styles'
 import {
   CALENDARS,
   DEFAULT_CALENDAR_TYPE,
@@ -48,45 +51,33 @@ function CalendarExperience({
     <>
       {calendar.isInitializing ? (
         <section
-          className="calendar calendar--loading"
+          className={`${calendarFrameClass} grid min-h-80 place-content-center text-center`}
           id="calendar"
           aria-labelledby="calendar-loading-title"
           aria-live="polite"
         >
-          <span className="calendar-loading__star" aria-hidden="true">
+          <span className="mb-3 grid place-items-center text-lg text-primary" aria-hidden="true">
             ✦
           </span>
-          <h2 id="calendar-loading-title">Preparing Your Calendar…</h2>
+          <h2 id="calendar-loading-title" className="mb-3 text-balance font-display text-[clamp(1.75rem,4vw,2.75rem)] font-bold text-primary-strong">
+            Preparing Your Calendar…
+          </h2>
           <p>Gathering the doors you have already opened.</p>
         </section>
       ) : (
         <>
           {calendar.initializationError ? (
-            <aside
-              className="app-notice"
-              role="alert"
-              aria-labelledby="restore-error-title"
-            >
-              <h2 id="restore-error-title">Progress Couldn’t Be Restored</h2>
-              <p>
-                You can still open every door. Check this browser’s storage
-                settings and refresh to restore saved progress.
-              </p>
-            </aside>
+            <Notice variant="banner" role="alert" title="Progress Couldn’t Be Restored">
+              You can still open every door. Check this browser’s storage
+              settings and refresh to restore saved progress.
+            </Notice>
           ) : null}
 
           {calendar.persistenceError ? (
-            <aside
-              className="app-notice"
-              role="status"
-              aria-labelledby="save-error-title"
-            >
-              <h2 id="save-error-title">Door Opened, Progress Not Saved</h2>
-              <p>
-                The surprise is ready, but this browser may forget the door
-                after a refresh. Check its storage settings before continuing.
-              </p>
-            </aside>
+            <Notice variant="banner" role="status" title="Door Opened, Progress Not Saved">
+              The surprise is ready, but this browser may forget the door
+              after a refresh. Check its storage settings before continuing.
+            </Notice>
           ) : null}
 
           <AdventCalendarGrid
@@ -126,29 +117,35 @@ export function App({
   }
 
   return (
-    <main className="app-shell">
-      <a className="skip-link" href="#calendar">
-        Skip to Calendar
-      </a>
-
-      <header className="app-header">
-        <span className="app-header__star" aria-hidden="true">
-          ✦
-        </span>
-        <h1 translate="no">OpenAdvent</h1>
-        <p className="app-header__intro">
-          Twenty-five little moments, waiting behind the doors.
-        </p>
-        <AccountControls />
-      </header>
-
-      <div className="calendar-picker">
-        <label htmlFor="calendar-type">Choose your calendar</label>
-        <span className="calendar-picker__control">
+    <PageShell
+      skipLink={
+        <a className={`fixed top-3 left-3 z-20 translate-y-[calc(-100%-2rem)] rounded-sm bg-accent px-4 py-3 font-bold text-primary-strong
+          transition-transform duration-(--duration-fast) ease-standard focus-visible:translate-y-0 motion-reduce:transition-none ${focusRing}`}
+          href="#calendar">
+          Skip to Calendar
+        </a>
+      }
+      header={(
+        <>
+          <span className="mb-3 block text-lg leading-none text-accent" aria-hidden="true">✦</span>
+          <h1 className={pageTitleClass} translate="no">OpenAdvent</h1>
+          <p className="mx-auto max-w-136 font-display text-lg leading-[1.55] text-text-on-dark">
+            Twenty-five little moments, waiting behind the doors.
+          </p>
+          <AccountControls />
+        </>
+      )}
+    >
+      <div className="mx-auto mb-[clamp(2rem,5vw,3rem)] flex w-fit max-w-full items-center gap-3 text-text-on-dark
+        max-[32rem]:grid max-[32rem]:justify-items-center">
+        <label className="font-bold" htmlFor="calendar-type">Choose your calendar</label>
+        <span className="relative inline-grid min-w-40 items-center">
           <select
             id="calendar-type"
             value={selectedCalendarType}
             onChange={selectCalendar}
+            className={`w-full cursor-pointer appearance-none rounded-sm border-2 border-accent bg-surface py-3 pr-10 pl-4 font-bold
+              text-primary-strong shadow-picker ${focusRing}`}
           >
             {CALENDARS.map((calendar) => (
               <option key={calendar.type} value={calendar.type}>
@@ -156,7 +153,7 @@ export function App({
               </option>
             ))}
           </select>
-          <span aria-hidden="true">⌄</span>
+          <span className="pointer-events-none absolute right-4 text-lg leading-none text-primary-strong" aria-hidden="true">⌄</span>
         </span>
       </div>
 
@@ -166,6 +163,6 @@ export function App({
         openedAdventStore={selectedStore}
         today={today}
       />
-    </main>
+    </PageShell>
   )
 }

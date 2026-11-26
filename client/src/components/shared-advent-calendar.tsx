@@ -5,6 +5,7 @@ import type { CalendarView } from '../api/types'
 import { ApiError } from '../api/useFetch'
 import { ADVENT_DAYS, type AdventDay } from '../domain/advent'
 import { AdventCalendarGrid, type AdventContent } from './advent-calendar-grid'
+import { Notice } from './ui/notice'
 
 interface SharedAdventProps {
   adventId: string
@@ -16,9 +17,9 @@ export function SharedAdventCalendar({ adventId }: SharedAdventProps) {
 
   if (!view && error) {
     const message = error instanceof ApiError ? error.message : 'Could not load this calendar. Refresh to try again.'
-    return <p className="advent-panel" role="alert">{message}</p>
+    return <Notice role="alert">{message}</Notice>
   }
-  if (!view) return <p className="advent-panel" role="status">Loading your calendar…</p>
+  if (!view) return <Notice role="status">Loading your calendar…</Notice>
 
   return <SharedAdventDoors calendar={view} timeZone={timeZone} />
 }
@@ -63,11 +64,13 @@ function SharedAdventDoors({ calendar, timeZone }: {
 
   return (
     <>
-      <h2 className="shared-advent-title">{calendar.name} <span>{calendar.year}</span></h2>
+      <h2 className="my-6 text-center text-2xl font-bold text-text-on-dark">
+        {calendar.name} <span className="text-accent">{calendar.year}</span>
+      </h2>
       {unsaved.length ? (
-        <p className="app-notice" role="alert">
+        <Notice variant="banner" role="alert">
           Could not save progress for {unsaved.length === 1 ? 'day' : 'days'} {unsaved.join(', ')}. Select the door again to retry.
-        </p>
+        </Notice>
       ) : null}
       <AdventCalendarGrid
         days={ADVENT_DAYS}
