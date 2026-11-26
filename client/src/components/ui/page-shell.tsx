@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 interface PageShellProps {
   header: ReactNode
-  children: ReactNode
+  children?: ReactNode
   skipLink?: ReactNode
 }
 
