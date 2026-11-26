@@ -23,6 +23,8 @@ All endpoints require a Clerk session token. A calendar's creator receives admin
 
 The editor read and both PATCH routes are owner-only. The date-sensitive routes require a valid IANA time zone such as `Europe/Berlin`. The server compares its current time in that zone with the door's December date in the calendar year. A door is editable through its own date, including after it has been opened, and becomes read-only at local midnight. The server checks eligibility again for every write.
 
+For local November testing, set `ADVENT_MONTH=11` in the server environment and restart the server. This shifts both door availability and the edit cutoff to November for that server. December is the default.
+
 Errors use `{ error: { code, message } }` for these calendar routes. Invalid inputs return 400 with `INVALID_REQUEST`. An inaccessible calendar or missing door returns 404 with `NOT_FOUND`. A member without edit access receives 403 with `EDIT_FORBIDDEN`, and an owner attempting to change a past door receives 403 with `PAST_DAY`.
 
 Keep application services and repository interfaces in `src/core`, HTTP routes and configuration in `src/api`, and database adapters in `src/infrastructure`. Add Drizzle tables in `src/infrastructure/data/schema.ts`. Use `npm run db:generate` to generate SQL in `migrations/`, then review it before applying it with `npm run db:migrate`. Configure TLS through the connection URL as required by your database provider.

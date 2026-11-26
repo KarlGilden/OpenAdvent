@@ -64,7 +64,7 @@ export function AdventDoor(props: AdventDoorProps) {
 				: content
 					? "open"
 					: "closed";
-	const hasDescription = status === "open" || status === "error";
+	const hasDescription = status === "open" || status === "error" || (status === "locked" && Boolean(error));
 	const panelFinish = status === "locked"
 		? "border-spruce-950 bg-spruce-800 bg-(image:--background-image-door-locked) text-text-on-dark shadow-door-locked"
 		: status === "closed" && isOpened
@@ -74,19 +74,21 @@ export function AdventDoor(props: AdventDoorProps) {
 	return (
 		<button
 			className={`relative block size-full touch-manipulation overflow-visible rounded-sm bg-transparent perspective-[70rem]
-				transition-transform duration-(--duration-fast) ease-standard enabled:hover:z-3 enabled:hover:-translate-y-[0.15rem]
+				transition-transform duration-(--duration-fast) ease-standard
 				focus-visible:z-4! motion-reduce:transition-none ${focusRing}
-				${status === "open" ? "z-2" : "z-1"} ${isLocked ? "cursor-not-allowed" : isLoading ? "cursor-wait" : "cursor-pointer"}`}
+				${status === "open" ? "z-2" : "z-1"}
+				${isLocked ? "cursor-not-allowed" : isLoading ? "cursor-wait" : "cursor-pointer hover:z-3 hover:-translate-y-[0.15rem]"}`}
 			data-state={status}
 			type="button"
 			aria-busy={isLoading}
+			aria-disabled={isLoading || undefined}
 			aria-describedby={hasDescription ? descriptionId : undefined}
 			aria-expanded={status === "open"}
 			aria-labelledby={labelId}
 			aria-pressed={isOpened || Boolean(content)}
-			disabled={isLocked || isLoading}
+			disabled={isLocked}
 			onClick={() => {
-				if (!isLocked) {
+				if (!isLocked && !isLoading) {
 					onOpen(day);
 				}
 			}}
@@ -132,9 +134,12 @@ export function AdventDoor(props: AdventDoorProps) {
 				</span>
 				<span className={doorStatusClass}>
 					{status === "locked" ? (
-						<span className="relative h-[0.9rem] w-[1.15rem] shrink-0 rounded-[0.2rem] bg-accent shadow-door-hardware
-							before:absolute before:bottom-[0.72rem] before:left-[0.2rem] before:h-[0.65rem] before:w-3
-							before:rounded-t-panel before:border-[0.15rem] before:border-b-0 before:border-accent before:content-['']" />
+						<>
+							<span className="relative h-[0.9rem] w-[1.15rem] shrink-0 rounded-[0.2rem] bg-accent shadow-door-hardware
+								before:absolute before:bottom-[0.72rem] before:left-[0.2rem] before:h-[0.65rem] before:w-3
+								before:rounded-t-panel before:border-[0.15rem] before:border-b-0 before:border-accent before:content-['']" />
+							{error && <span className="line-clamp-2" id={descriptionId}>{error}</span>}
+						</>
 					) : status === "loading" ? (
 						<>
 							<span className="tracking-[0.08em] text-accent">•••</span>

@@ -2,10 +2,11 @@ import { useCalendar } from '../api/queries/useCalendar'
 import { ButtonLink } from '../components/ui/button'
 import { Notice } from '../components/ui/notice'
 import { panelClass } from '../components/ui/styles'
+import { useLocalCalendarDate } from '../hooks/useLocalCalendarDate'
 
 export function CalendarEditPage({ adventId }: { adventId: string }) {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const { data: calendar, error } = useCalendar(adventId, timeZone)
+  const { timeZone, dateKey } = useLocalCalendarDate()
+  const { data: calendar, error } = useCalendar(adventId, timeZone, dateKey)
 
   if (error) return <Notice role="alert">Could not load this calendar.</Notice>
   if (!calendar) return <Notice role="status">Checking calendar access…</Notice>

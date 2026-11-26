@@ -1,64 +1,81 @@
 import { useRef, useState } from 'react'
 import { useOpenDoor } from '../api/mutations/useOpenDoor'
 import { useCalendar } from '../api/queries/useCalendar'
-import type { CalendarView } from '../api/types'
 import { ApiError } from '../api/useFetch'
 import { ADVENT_DAYS, type AdventDay } from '../domain/advent'
-import { AdventCalendarGrid, type AdventContent } from './advent-calendar-grid'
+import { useLocalCalendarDate } from '../hooks/useLocalCalendarDate'
+import { AdventCalendarGrid, type AdventErrors } from './advent-calendar-grid'
+import { Button, ButtonLink } from './ui/button'
 import { Notice } from './ui/notice'
+import { panelClass } from './ui/styles'
 
 interface SharedAdventProps {
   adventId: string
 }
 
 export function SharedAdventCalendar({ adventId }: SharedAdventProps) {
-  const [timeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const { data: view, error } = useCalendar(adventId, timeZone)
-
-  if (!view && error) {
-    const message = error instanceof ApiError ? error.message : 'Could not load this calendar. Refresh to try again.'
-    return <Notice role="alert">{message}</Notice>
-  }
-  if (!view) return <Notice role="status">Loading your calendar…</Notice>
-
-  return <SharedAdventDoors calendar={view} timeZone={timeZone} />
-}
-
-function SharedAdventDoors({ calendar, timeZone }: {
-  calendar: CalendarView
-  timeZone: string
-}) {
-  const [revealed, setRevealed] = useState<AdventContent>({})
-  const [unsaved, setUnsaved] = useState<AdventDay[]>([])
+  const { timeZone, dateKey } = useLocalCalendarDate()
+  const { data: calendar, error, isFetching, refetch } = useCalendar(adventId, timeZone, dateKey)
+  const { mutateAsync: saveDoor } = useOpenDoor(adventId, timeZone)
   const pending = useRef(new Set<AdventDay>())
-  const accepted = useRef(new Set<AdventDay>())
-  const { mutateAsync: saveDoor } = useOpenDoor(calendar.id, timeZone)
-  const available = new Map(calendar.days.map((door) => [door.day, door]))
-  const openedAdvents = ADVENT_DAYS.filter((day) => available.get(day)?.openedAt || revealed[day] !== undefined)
+  const [openingDays, setOpeningDays] = useState<AdventDay[]>([])
+  const [revealedDays, setRevealedDays] = useState<AdventDay[]>([])
+  const [errors, setErrors] = useState<AdventErrors>({})
+  const inaccessible = error instanceof ApiError && [401, 403, 404].includes(error.status)
 
-  function isDoorLocked(day: AdventDay) {
-    const today = new Date()
-    const year = today.getFullYear()
-    return !available.has(day) || year < calendar.year
-      || (year === calendar.year && (today.getMonth() !== 11 || day > today.getDate()))
+  if (inaccessible) {
+    return (
+      <section className={panelClass}>
+        <p className="mb-4" role="alert">This calendar is unavailable.</p>
+        <ButtonLink to="/advent">Back to calendars</ButtonLink>
+      </section>
+    )
   }
+
+  const retryNotice = error ? (
+    <section className={panelClass}>
+      <p className="mb-4" role="alert">
+        {calendar ? 'Could not refresh this calendar.' : 'Could not load this calendar.'}
+      </p>
+      <Button disabled={isFetching} onClick={() => void refetch()}>
+        {isFetching ? 'Loading…' : 'Try again'}
+      </Button>
+    </section>
+  ) : null
+
+  if (!calendar) {
+    return retryNotice ?? <Notice role="status">Loading your calendar…</Notice>
+  }
+
+  const available = new Map(calendar.days.map((door) => [door.day, door]))
+  const openedAdvents = ADVENT_DAYS.filter((day) =>
+    available.has(day) && (available.get(day)?.openedAt != null || revealedDays.includes(day)),
+  )
+  const revealedContent = Object.fromEntries(revealedDays.flatMap((day) => {
+    const door = available.get(day)
+    return door ? [[day, door.content.trim() ? door.content : 'This door is empty.']] : []
+  }))
 
   async function openDoor(day: AdventDay) {
     const door = available.get(day)
-    if (!door || isDoorLocked(day)) return
-
-    setRevealed((current) => ({ ...current, [day]: door.content || 'This door is empty.' }))
-    if (door.openedAt || accepted.current.has(day) || pending.current.has(day)) return
+    if (!door || pending.current.has(day) || revealedDays.includes(day)) return
+    setErrors((current) => ({ ...current, [day]: undefined }))
+    if (door.openedAt) {
+      setRevealedDays((current) => [...current, day])
+      return
+    }
 
     pending.current.add(day)
+    setOpeningDays((current) => [...current, day])
     try {
       await saveDoor(day)
-      accepted.current.add(day)
-      setUnsaved((current) => current.filter((failedDay) => failedDay !== day))
-    } catch {
-      setUnsaved((current) => current.includes(day) ? current : [...current, day])
+      setRevealedDays((current) => [...current, day])
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Could not open this door. Try again.'
+      setErrors((current) => ({ ...current, [day]: message }))
     } finally {
       pending.current.delete(day)
+      setOpeningDays((current) => current.filter((openingDay) => openingDay !== day))
     }
   }
 
@@ -67,16 +84,18 @@ function SharedAdventDoors({ calendar, timeZone }: {
       <h2 className="my-6 text-center text-2xl font-bold text-text-on-dark">
         {calendar.name} <span className="text-accent">{calendar.year}</span>
       </h2>
-      {unsaved.length ? (
-        <Notice variant="banner" role="alert">
-          Could not save progress for {unsaved.length === 1 ? 'day' : 'days'} {unsaved.join(', ')}. Select the door again to retry.
-        </Notice>
-      ) : null}
+      <nav className="mb-6 flex flex-wrap justify-center gap-3" aria-label="Calendar actions">
+        <ButtonLink to="/advent">Back to calendars</ButtonLink>
+        {calendar.isAdmin && <ButtonLink to={`/advent/${encodeURIComponent(calendar.id)}/edit`}>Edit calendar</ButtonLink>}
+      </nav>
+      {retryNotice}
       <AdventCalendarGrid
         days={ADVENT_DAYS}
         openedAdvents={openedAdvents}
-        revealedContent={revealed}
-        isDoorLocked={isDoorLocked}
+        loadingAdvents={openingDays}
+        revealedContent={revealedContent}
+        errors={errors}
+        isDoorLocked={(day) => !available.has(day)}
         onOpenAdvent={openDoor}
       />
     </>

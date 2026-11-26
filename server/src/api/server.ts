@@ -18,6 +18,7 @@ const app = buildApp({
 		new ClerkUserIdentityProvider(clerk.users),
 	),
 	adventRepository: new DrizzleAdventRepository(database.db),
+	adventMonth: config.adventMonth,
 	close: database.close,
 });
 

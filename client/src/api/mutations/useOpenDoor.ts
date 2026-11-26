@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../queryKeys'
-import { useFetch } from '../useFetch'
+import { ApiError, useFetch } from '../useFetch'
 
 export function useOpenDoor(adventId: string, timeZone: string) {
   const { sessionId = null } = useAuth()
@@ -14,6 +14,13 @@ export function useOpenDoor(adventId: string, timeZone: string) {
       method: 'POST',
       body: { timeZone },
     }),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.calendar(sessionId, adventId) }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.calendar(sessionId, adventId) })
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'DOOR_LOCKED') {
+        return client.invalidateQueries({ queryKey: queryKeys.calendar(sessionId, adventId) })
+      }
+    },
   })
 }

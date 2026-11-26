@@ -12,6 +12,7 @@ interface AppDependencies {
 	clerk: { publishableKey: string; secretKey: string; jwtKey?: string };
 	userService: Pick<UserService, "getCurrentUser">;
 	adventRepository: AdventRepository;
+	adventMonth?: number;
 	close: () => Promise<void>;
 }
 
@@ -34,6 +35,7 @@ export function buildApp(dependencies: AppDependencies) {
 		app.register(userRoutes);
 		app.register(adventRoutes, {
 			adventRepository: dependencies.adventRepository,
+			adventMonth: dependencies.adventMonth,
 		});
 	});
 
