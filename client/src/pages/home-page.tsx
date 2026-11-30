@@ -8,8 +8,8 @@ export function HomePage({ login }: { login: ReactNode }) {
       <>
         <span className="mb-3 block text-lg leading-none text-accent" aria-hidden="true">✦</span>
         <h1 className={pageTitleClass} translate="no">OpenAdvent</h1>
-        <p className="mx-auto max-w-136 font-display text-lg leading-[1.55] text-text-on-dark">
-          Create or join a shared Advent calendar and open a new door each day from December 1 to 25.
+        <p className="mx-auto mt-4 max-w-136 font-display text-lg leading-[1.55] text-text-on-dark">
+          Create and share Advent calendars with friends and family.
         </p>
         <div className="mt-6">{login}</div>
       </>

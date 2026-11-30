@@ -37,7 +37,7 @@ function doorLabel({
 	}
 
 	if (content) {
-		return `Day ${day}, opened. Revisit`;
+		return `Day ${day}, opened`;
 	}
 
 	return `Day ${day}, ${isOpened ? "opened. Reveal again" : "unopened"}`;
@@ -66,10 +66,10 @@ export function AdventDoor(props: AdventDoorProps) {
 					: "closed";
 	const hasDescription = status === "open" || status === "error" || (status === "locked" && Boolean(error));
 	const panelFinish = status === "locked"
-		? "border-spruce-950 bg-spruce-800 bg-(image:--background-image-door-locked) text-text-on-dark shadow-door-locked"
+		? "bg-spruce-800 bg-(image:--background-image-door-locked) text-text-on-dark/80"
 		: status === "closed" && isOpened
-			? "border-dashed border-primary-strong bg-surface-muted bg-(image:--background-image-door-reveal) text-primary-strong shadow-door-front before:border-primary/28"
-			: `border-primary-strong bg-(image:--background-image-door-front) text-text-on-dark shadow-door-front ${status === "error" ? "bg-primary-strong" : "bg-primary"}`;
+			? "bg-surface-muted bg-(image:--background-image-door-reveal) text-primary-strong"
+			: `bg-(image:--background-image-door-front) text-text-on-dark shadow-door-front ${status === "error" ? "bg-primary-strong" : "bg-primary"}`;
 
 	return (
 		<button
@@ -102,11 +102,10 @@ export function AdventDoor(props: AdventDoorProps) {
 				{doorLabel(props)}
 			</span>
 
-			<span className={`${doorFaceClass} border-2 border-dashed border-primary-strong bg-surface-muted
-				bg-(image:--background-image-door-reveal) text-primary-strong shadow-door-reveal`} aria-hidden="true">
+			<span className={`${doorFaceClass} bg-surface-muted bg-(image:--background-image-door-reveal) text-primary-strong`} aria-hidden="true">
 				{status === "open" ? (
 					<>
-						<span className="relative text-sm leading-none font-bold">Day {day}</span>
+						<span className="relative text-sm leading-none font-bold tabular-nums">{day}</span>
 						<span
 							className="relative line-clamp-5 font-display text-[clamp(0.875rem,1.8vw,1.125rem)] leading-tight font-bold text-balance whitespace-pre-line"
 							id={status === "open" ? descriptionId : undefined}
@@ -115,7 +114,6 @@ export function AdventDoor(props: AdventDoorProps) {
 						</span>
 						<span className={doorStatusClass}>
 							<span className={doorBadgeClass}>✓</span>
-							Revisit
 						</span>
 					</>
 				) : (
@@ -123,11 +121,9 @@ export function AdventDoor(props: AdventDoorProps) {
 				)}
 			</span>
 
-			<span className={`${doorFaceClass} z-2 origin-left transform-3d border-2 backface-hidden
+			<span className={`${doorFaceClass} z-2 origin-left transform-3d backface-hidden
 				transition-transform duration-(--duration-door) ease-standard motion-reduce:transition-none
-				before:pointer-events-none before:absolute before:inset-2 before:rounded-[calc(var(--radius-sm)/2)]
-				before:border before:content-[''] ${panelFinish}
-				${status === "closed" && isOpened ? "" : "before:border-text-on-dark/34"}
+				${panelFinish}
 				${status === "open" ? "rotate-y-[-102deg]" : "rotate-y-0"}`} aria-hidden="true">
 				<span className="relative font-display text-[clamp(2rem,5vw,3.5rem)] leading-[0.85] font-bold tracking-[-0.06em] tabular-nums">
 					{day}
@@ -141,30 +137,16 @@ export function AdventDoor(props: AdventDoorProps) {
 							{error && <span className="line-clamp-2" id={descriptionId}>{error}</span>}
 						</>
 					) : status === "loading" ? (
-						<>
-							<span className="tracking-[0.08em] text-accent">•••</span>
-							Opening…
-						</>
+						<span className="tracking-[0.08em] text-accent">•••</span>
 					) : status === "error" ? (
 						<>
 							<span className={doorBadgeClass}>!</span>
-							<span className="grid gap-2 leading-[1.2]">
-								<span className="line-clamp-2 font-normal" id={descriptionId}>
-									{error}
-								</span>
-								<strong>Try Again</strong>
-							</span>
+							<span className="line-clamp-2 leading-tight font-normal" id={descriptionId}>{error}</span>
 						</>
 					) : isOpened ? (
-						<>
-							<span className={doorBadgeClass}>✓</span>
-							Reveal Again
-						</>
+						<span className={doorBadgeClass}>✓</span>
 					) : (
-						<>
-							<span className="size-2 rounded-full bg-accent shadow-door-hardware" />
-							Open Day
-						</>
+						<span className="size-2 rounded-full bg-accent shadow-door-hardware" />
 					)}
 				</span>
 			</span>

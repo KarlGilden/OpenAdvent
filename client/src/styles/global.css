@@ -50,8 +50,8 @@
   --shadow-door-reveal: inset 0 0 0 0.25rem var(--color-surface), 0 0.35rem 0 rgb(42 32 33 / 14%);
   --shadow-door-hardware: 0 0 0 0.125rem rgb(42 32 33 / 18%);
 
-  --background-image-snow: radial-gradient(circle at 12% 18%, rgb(255 250 240 / 10%) 0 0.15rem, transparent 0.2rem),
-    radial-gradient(circle at 84% 72%, rgb(244 213 141 / 12%) 0 0.12rem, transparent 0.18rem);
+  --background-image-snow: radial-gradient(circle at 12% 18%, rgb(255 250 240 / 5%) 0 0.1rem, transparent 0.15rem),
+    radial-gradient(circle at 84% 72%, rgb(244 213 141 / 6%) 0 0.08rem, transparent 0.13rem);
   --background-image-door-reveal: linear-gradient(135deg, rgb(244 213 141 / 42%), transparent 45%);
   --background-image-door-front: linear-gradient(135deg, rgb(255 255 255 / 8%), transparent 42%);
   --background-image-door-locked: linear-gradient(135deg, rgb(255 250 240 / 7%), transparent 42%);

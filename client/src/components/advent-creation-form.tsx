@@ -3,10 +3,9 @@ import { useCreateCalendar } from '../api/mutations/useCreateCalendar'
 import { ApiError } from '../api/useFetch'
 import { ADVENT_DAYS } from '../domain/advent'
 import { Button, ButtonLink } from './ui/button'
-import { InputField, TextareaField } from './ui/form-field'
-import { panelClass } from './ui/styles'
-
-const fieldsClass = 'mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4'
+import { DoorField } from './ui/door-field'
+import { InputField } from './ui/form-field'
+import { detailsFieldGrid, doorFieldGrid, panelClass } from './ui/styles'
 
 export function AdventCreationForm() {
   const { mutateAsync, isPending: isSubmitting, data: created } = useCreateCalendar()
@@ -77,18 +76,17 @@ export function AdventCreationForm() {
     <form className={panelClass} onSubmit={submit}>
       <fieldset className="mb-6 min-w-0" disabled={isSubmitting}>
         <legend className="font-display font-bold text-primary-strong">Advent details</legend>
-        <div className={fieldsClass}>
-          <InputField label="Calendar name" name="name" required error={nameError} onChange={() => setNameError('')} />
-          <InputField label="Year" name="year" type="number" min={1} max={9999} step={1}
+        <div className={`mt-2 ${detailsFieldGrid}`}>
+          <InputField tile label="Calendar name" name="name" required error={nameError} onChange={() => setNameError('')} />
+          <InputField tile label="Year" name="year" type="number" min={1} max={9999} step={1}
             defaultValue={new Date().getFullYear()} required error={yearError} onChange={() => setYearError('')} />
         </div>
       </fieldset>
       <fieldset className="mb-6 min-w-0" disabled={isSubmitting}>
         <legend className="font-display font-bold text-primary-strong">Door content</legend>
-        <p className="mb-4">Write a surprise for each day or leave a door blank.</p>
-        <div className={fieldsClass}>
+        <div className={`mt-2 ${doorFieldGrid}`}>
           {ADVENT_DAYS.map((day) => (
-            <TextareaField key={day} label={`Day ${day}`} name={`day-${day}`} rows={2} />
+            <DoorField key={day} day={day} name={`day-${day}`} />
           ))}
         </div>
       </fieldset>

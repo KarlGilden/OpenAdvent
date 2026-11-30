@@ -5,10 +5,11 @@ import { useCalendars } from '../api/queries/useCalendars'
 import { useEditorDays } from '../api/queries/useEditorDays'
 import type { EditorDay, MemberCalendar } from '../api/types'
 import { ApiError } from '../api/useFetch'
-import { Button, ButtonLink } from '../components/ui/button'
-import { InputField, TextareaField } from '../components/ui/form-field'
+import { Button } from '../components/ui/button'
+import { DoorField } from '../components/ui/door-field'
+import { InputField } from '../components/ui/form-field'
 import { Notice } from '../components/ui/notice'
-import { panelClass } from '../components/ui/styles'
+import { detailsFieldGrid, doorFieldGrid, panelClass } from '../components/ui/styles'
 import { useLocalCalendarDate } from '../hooks/useLocalCalendarDate'
 
 export function CalendarEditPage({ adventId }: { adventId: string }) {
@@ -38,14 +39,10 @@ function CalendarEditor({ calendar }: { calendar: MemberCalendar }) {
   if (accessDenied) return <Notice role="alert">This calendar editor is unavailable.</Notice>
 
   return (
-    <>
-      <div className="flex justify-center">
-        <ButtonLink to={`/advent/${encodeURIComponent(calendar.id)}`}>Back to calendar</ButtonLink>
-      </div>
+    <div className={panelClass}>
       <CalendarNameForm calendar={calendar} />
-      <section className={panelClass} aria-labelledby="door-content-title">
+      <section className="mt-8" aria-labelledby="door-content-title">
         <h2 id="door-content-title" className="mb-2 font-display text-lg font-bold text-primary-strong">Door content</h2>
-        <p className="mb-4">Save each door separately. Past doors are read-only.</p>
         {error ? (
           <div className="mb-4">
             <p className="mb-2" role="alert">Could not load the latest door content.</p>
@@ -53,7 +50,7 @@ function CalendarEditor({ calendar }: { calendar: MemberCalendar }) {
           </div>
         ) : (!days || isPlaceholderData) && <p className="mb-4" role="status">Checking which doors can be edited…</p>}
         {days && (
-          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4" role="list">
+          <ul className={doorFieldGrid} role="list">
             {days.map((door) => (
               <li key={door.day}>
                 <DoorForm adventId={calendar.id} door={door} timeZone={timeZone} dateKey={dateKey}
@@ -63,7 +60,7 @@ function CalendarEditor({ calendar }: { calendar: MemberCalendar }) {
           </ul>
         )}
       </section>
-    </>
+    </div>
   )
 }
 
@@ -96,15 +93,16 @@ function CalendarNameForm({ calendar }: { calendar: MemberCalendar }) {
   }
 
   return (
-    <form className={panelClass} onSubmit={saveName}>
-      <h2 className="mb-4 font-display text-lg font-bold text-primary-strong">Calendar details</h2>
-      <p className="mb-4"><strong>Year</strong> {calendar.year}</p>
-      <InputField label="Calendar name" name="name" value={name} required readOnly={rename.isPending} error={error}
-        onChange={(event) => {
-          setDraft(event.currentTarget.value)
-          setError('')
-          rename.reset()
-        }} />
+    <form onSubmit={saveName}>
+      <div className={detailsFieldGrid}>
+        <InputField tile label="Calendar name" name="name" value={name} required readOnly={rename.isPending} error={error}
+          onChange={(event) => {
+            setDraft(event.currentTarget.value)
+            setError('')
+            rename.reset()
+          }} />
+        <InputField tile label="Year" value={calendar.year} readOnly />
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={rename.isPending || name.trim() === calendar.name} aria-busy={rename.isPending}>
           {rename.isPending ? 'Saving…' : 'Save name'}
@@ -159,30 +157,31 @@ function DoorForm({
   }
 
   return (
-    <form className="h-full rounded-panel border border-field-border/30 bg-surface-muted p-3" onSubmit={saveDoor}>
-      <TextareaField label={`Day ${door.day}`} name={`day-${door.day}`} value={content} rows={3}
+    <form onSubmit={saveDoor}>
+      <DoorField day={door.day} name={`day-${door.day}`} value={content} locked={locked}
         readOnly={locked || permissionsPending || update.isPending} error={locked ? undefined : error}
         onChange={(event) => {
           setDraft(event.currentTarget.value)
           setError('')
           setExpiredScope(null)
           update.reset()
-        }} />
-      {locked ? (
-        <p className="mt-2 text-sm text-primary-strong" role="status">
-          {expiredScope || (draft !== null && draft !== door.content)
-            ? 'The date passed before your changes could be saved.'
-            : 'Past door · Read-only'}
-        </p>
-      ) : (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={permissionsPending || update.isPending || content === door.content}
-            aria-label={update.isPending ? `Saving day ${door.day}` : `Save day ${door.day}`} aria-busy={update.isPending}>
-            {update.isPending ? 'Saving…' : 'Save door'}
-          </Button>
-          {update.isSuccess && <p className="text-sm" role="status">Door saved.</p>}
-        </div>
-      )}
+        }}>
+        {locked ? (
+          <p className="mt-1 shrink-0 text-xs text-primary-strong" role="status">
+            {expiredScope || (draft !== null && draft !== door.content)
+              ? 'Date passed. Draft not saved.'
+              : 'Read-only'}
+          </p>
+        ) : (
+          <div className="mt-1.5 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <Button compact type="submit" disabled={permissionsPending || update.isPending || content === door.content}
+              aria-label={update.isPending ? `Saving day ${door.day}` : `Save day ${door.day}`} aria-busy={update.isPending}>
+              {update.isPending ? 'Saving…' : 'Save'}
+            </Button>
+            {update.isSuccess && <p className="text-xs" role="status">Saved</p>}
+          </div>
+        )}
+      </DoorField>
     </form>
   )
 }

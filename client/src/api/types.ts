@@ -5,11 +5,6 @@ export interface RequestOptions {
   signal?: AbortSignal
 }
 
-export interface CurrentUserProfile {
-  name: string
-  email: string
-}
-
 export interface CalendarSummary {
   id: string
   name: string

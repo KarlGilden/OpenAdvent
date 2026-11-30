@@ -1,49 +1,28 @@
-import { useId, type ComponentPropsWithRef, type ReactNode } from 'react'
+import { useId, type ComponentPropsWithRef } from 'react'
 import { focusRing } from './styles'
 
 interface FieldLabelProps {
   label: string
   error?: string
+  tile?: boolean
 }
 
 const fieldClass = `my-2 block w-full rounded-input border border-field-border bg-[Field] p-2 text-[color:FieldText] aria-invalid:border-error ${focusRing}`
 
-function FieldLabel({ label, error, id, children }: FieldLabelProps & { id: string; children: ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {error && <p id={`${id}-error`} className="mb-0 text-sm text-error" role="alert">{error}</p>}
-    </div>
-  )
-}
-
-function describeField(id: string, description: string | undefined, error: string | undefined) {
-  return error ? [description, `${id}-error`].filter(Boolean).join(' ') : description
-}
-
 export function InputField({
-  label, error, id, 'aria-describedby': description, ...props
+  label, error, tile, id, 'aria-describedby': description, ...props
 }: FieldLabelProps & Omit<ComponentPropsWithRef<'input'>, 'className'>) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
+  const errorId = error ? `${fieldId}-error` : undefined
   return (
-    <FieldLabel label={label} error={error} id={fieldId}>
-      <input {...props} id={fieldId} className={fieldClass} aria-invalid={error ? true : props['aria-invalid']}
-        aria-describedby={describeField(fieldId, description, error)} />
-    </FieldLabel>
-  )
-}
-
-export function TextareaField({
-  label, error, id, 'aria-describedby': description, ...props
-}: FieldLabelProps & Omit<ComponentPropsWithRef<'textarea'>, 'className'>) {
-  const generatedId = useId()
-  const fieldId = id ?? generatedId
-  return (
-    <FieldLabel label={label} error={error} id={fieldId}>
-      <textarea {...props} id={fieldId} className={`${fieldClass} resize-y`} aria-invalid={error ? true : props['aria-invalid']}
-        aria-describedby={describeField(fieldId, description, error)} />
-    </FieldLabel>
+    <div className={tile ? 'min-w-0 bg-surface-muted px-3 py-2 focus-within:inset-ring-2 focus-within:inset-ring-primary/55' : undefined}>
+      <label htmlFor={fieldId} className={tile ? 'text-xs font-semibold text-primary-strong' : undefined}>{label}</label>
+      <input {...props} id={fieldId}
+        className={tile ? 'block min-h-9 w-full bg-transparent text-text outline-none' : fieldClass}
+        aria-invalid={error ? true : props['aria-invalid']}
+        aria-describedby={errorId ? [description, errorId].filter(Boolean).join(' ') : description} />
+      {error && <p id={errorId} className="text-sm text-error" role="alert">{error}</p>}
+    </div>
   )
 }

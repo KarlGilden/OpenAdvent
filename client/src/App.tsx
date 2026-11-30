@@ -5,6 +5,7 @@ import { AccountControls } from './components/account-controls'
 import { AdventCreationForm } from './components/advent-creation-form'
 import { LoginButton } from './components/login-button'
 import { SharedAdventCalendar } from './components/shared-advent-calendar'
+import { BackLink } from './components/ui/back-link'
 import { Notice } from './components/ui/notice'
 import { PageShell } from './components/ui/page-shell'
 import { focusRing, pageTitleClass } from './components/ui/styles'
@@ -37,7 +38,20 @@ function PublicHome() {
   />} />
 }
 
-function ProtectedPage({ title, children }: { title: string; children: ReactNode }) {
+function SignedInNavigation() {
+  return (
+    <nav aria-label="Main navigation" className="flex items-center gap-4">
+      <Link to="/" aria-label="OpenAdvent home"
+        className={`inline-flex min-h-11 items-center gap-2 rounded-input font-display font-bold text-text-on-dark hover:text-accent ${focusRing}`}>
+        <span aria-hidden="true" className="text-lg text-accent">✦</span>
+        OpenAdvent
+      </Link>
+      <AccountControls />
+    </nav>
+  )
+}
+
+function ProtectedPage({ title, backTo, children }: { title?: string; backTo?: string; children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth()
   const { pathname, search, hash } = useLocation()
 
@@ -47,13 +61,12 @@ function ProtectedPage({ title, children }: { title: string; children: ReactNode
   }
 
   return (
-    <PageShell header={(
-      <>
-        <Link to="/advent" className={`text-accent underline ${focusRing}`}>OpenAdvent</Link>
-        <h1 className={pageTitleClass}>{title}</h1>
-        <AccountControls />
-      </>
-    )}>
+    <PageShell navigation={<SignedInNavigation />} header={title && <h1 className={pageTitleClass}>{title}</h1>}>
+      {backTo && (
+        <div className="mx-auto mb-2 max-w-240">
+          <BackLink to={backTo} label={backTo === '/advent' ? 'Back to calendars' : 'Back to calendar'} />
+        </div>
+      )}
       {children}
     </PageShell>
   )
@@ -64,7 +77,7 @@ function CalendarRoute({ edit = false }: { edit?: boolean }) {
   if (!adventId) return <Navigate to="/advent" replace />
 
   return (
-    <ProtectedPage title={edit ? 'Edit calendar' : 'Advent calendar'}>
+    <ProtectedPage title={edit ? 'Edit calendar' : undefined} backTo={edit ? `/advent/${encodeURIComponent(adventId)}` : '/advent'}>
       {edit
         ? <CalendarEditPage key={adventId} adventId={adventId} />
         : <SharedAdventCalendar key={adventId} adventId={adventId} />}
@@ -78,10 +91,10 @@ function NotFoundPage() {
   if (!isSignedIn) return <Navigate to="/" replace />
 
   return (
-    <PageShell header={(
+    <PageShell navigation={<SignedInNavigation />} header={(
       <>
         <h1 className={pageTitleClass}>Page not found</h1>
-        <Link to="/" className={`text-accent underline ${focusRing}`}>Go to OpenAdvent</Link>
+        <div className="mt-4 flex justify-center"><BackLink to="/advent" label="Back to calendars" /></div>
       </>
     )} />
   )
@@ -105,8 +118,8 @@ export function App() {
         <Routes>
           <Route path="/" element={<PublicHome />} />
           <Route path="/advent" element={<ProtectedPage title="My calendars"><DashboardPage /></ProtectedPage>} />
-          <Route path="/advent/new" element={<ProtectedPage title="Create calendar"><AdventCreationForm /></ProtectedPage>} />
-          <Route path="/advent/join" element={<ProtectedPage title="Join calendar"><JoinPage /></ProtectedPage>} />
+          <Route path="/advent/new" element={<ProtectedPage title="Create calendar" backTo="/advent"><AdventCreationForm /></ProtectedPage>} />
+          <Route path="/advent/join" element={<ProtectedPage title="Join calendar" backTo="/advent"><JoinPage /></ProtectedPage>} />
           <Route path="/advent/:adventId" element={<CalendarRoute />} />
           <Route path="/advent/:adventId/edit" element={<CalendarRoute edit />} />
           <Route path="*" element={<NotFoundPage />} />

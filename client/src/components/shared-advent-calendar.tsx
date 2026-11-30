@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useOpenDoor } from '../api/mutations/useOpenDoor'
 import { useCalendar } from '../api/queries/useCalendar'
 import { ApiError } from '../api/useFetch'
 import { ADVENT_DAYS, type AdventDay } from '../domain/advent'
 import { useLocalCalendarDate } from '../hooks/useLocalCalendarDate'
 import { AdventCalendarGrid, type AdventErrors } from './advent-calendar-grid'
-import { Button, ButtonLink } from './ui/button'
+import { Button } from './ui/button'
 import { Notice } from './ui/notice'
-import { panelClass } from './ui/styles'
+import { focusRing, pageTitleClass, panelClass } from './ui/styles'
 
 interface SharedAdventProps {
   adventId: string
@@ -24,12 +25,7 @@ export function SharedAdventCalendar({ adventId }: SharedAdventProps) {
   const inaccessible = error instanceof ApiError && [401, 403, 404].includes(error.status)
 
   if (inaccessible) {
-    return (
-      <section className={panelClass}>
-        <p className="mb-4" role="alert">This calendar is unavailable.</p>
-        <ButtonLink to="/advent">Back to calendars</ButtonLink>
-      </section>
-    )
+    return <Notice role="alert">This calendar is unavailable.</Notice>
   }
 
   const retryNotice = error ? (
@@ -81,13 +77,15 @@ export function SharedAdventCalendar({ adventId }: SharedAdventProps) {
 
   return (
     <>
-      <h2 className="my-6 text-center text-2xl font-bold text-text-on-dark">
-        {calendar.name} <span className="text-accent">{calendar.year}</span>
-      </h2>
-      <nav className="mb-6 flex flex-wrap justify-center gap-3" aria-label="Calendar actions">
-        <ButtonLink to="/advent">Back to calendars</ButtonLink>
-        {calendar.isAdmin && <ButtonLink to={`/advent/${encodeURIComponent(calendar.id)}/edit`}>Edit calendar</ButtonLink>}
-      </nav>
+      <header className="mx-auto mb-8 max-w-240 text-center">
+        <h1 id="calendar-title" className={pageTitleClass}>{calendar.name}</h1>
+        {calendar.isAdmin && (
+          <Link to={`/advent/${encodeURIComponent(calendar.id)}/edit`}
+            className={`mt-2 inline-flex min-h-11 items-center gap-2 rounded-input px-2 text-sm text-accent hover:underline ${focusRing}`}>
+            <span aria-hidden="true">✎</span> Edit calendar
+          </Link>
+        )}
+      </header>
       {retryNotice}
       <AdventCalendarGrid
         days={ADVENT_DAYS}

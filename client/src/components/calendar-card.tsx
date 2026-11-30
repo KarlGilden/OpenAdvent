@@ -14,7 +14,7 @@ export function CalendarCard({ href, name, year, actions }: CalendarCardProps) {
   return (
     <li className="relative min-w-0">
       <Link to={href} className={`group block rounded-input text-center text-text-on-dark ${focusRing}`}>
-        <div className="rounded-input border border-primary-strong bg-surface px-2 pb-2 shadow-card group-hover:border-accent" aria-hidden="true">
+        <div className="rounded-input bg-surface px-2 pb-2 group-hover:bg-accent" aria-hidden="true">
           <div className="flex h-7 items-center justify-center gap-5">
             <span className="h-2 w-1 rounded-[1px] bg-primary" />
             <span className="h-2 w-1 rounded-[1px] bg-primary" />
