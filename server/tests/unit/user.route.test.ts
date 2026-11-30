@@ -30,12 +30,20 @@ function sessionToken(subject: string): string {
   return `${content}.${sign("RSA-SHA256", Buffer.from(content), privateKey).toString("base64url")}`;
 }
 
-function setupApp(
+async function setupApp(
   t: TestContext,
   userService: Pick<UserService, "getCurrentUser">,
   adventRepository: Partial<AdventRepository> = {},
 ) {
-  const app = buildApp({
+  const app = await buildApp({
+    clerk,
+    port: 3000,
+    host: "127.0.0.1",
+    databaseUrl: "unused",
+    clientUrl: "http://localhost:5173",
+    adventMonth: 12,
+    adventTestDate: undefined,
+  }, {
     clerk,
     userService,
     adventRepository: {
@@ -44,6 +52,7 @@ function setupApp(
       async findForMember() { throw new Error("Unexpected Advent lookup"); },
       async listDays() { throw new Error("Unexpected editor day listing"); },
       async updateName() { throw new Error("Unexpected Advent rename"); },
+      async replaceInviteTokenHash() { throw new Error("Unexpected invitation rotation"); },
       async updateDayContent() { throw new Error("Unexpected door update"); },
       async listAvailableDays() { throw new Error("Unexpected Advent day listing"); },
       async recordOpening() { throw new Error("Unexpected Advent opening"); },
@@ -58,7 +67,7 @@ function setupApp(
 
 test("rejects unauthenticated requests before calling the service", async (t) => {
   const getCurrentUser = t.mock.fn(async () => profile);
-  const app = setupApp(t, { getCurrentUser });
+  const app = await setupApp(t, { getCurrentUser });
 
   const response = await app.inject({ url: "/api/user" });
   assert.equal(response.statusCode, 401);
@@ -68,7 +77,7 @@ test("rejects unauthenticated requests before calling the service", async (t) =>
 
 test("keeps the health check public and preserves unknown-route responses", async (t) => {
   const getCurrentUser = t.mock.fn(async () => profile);
-  const app = setupApp(t, { getCurrentUser });
+  const app = await setupApp(t, { getCurrentUser });
 
   const health = await app.inject({ url: "/health" });
   assert.equal(health.statusCode, 200);
@@ -82,7 +91,7 @@ test("creates an Advent with content and a hashed invitation for the authenticat
   const calendar = { id: "advent-id", name: "Family Advent", year: 2026 };
   const createWithDaysAndAdmin = t.mock.fn<AdventRepository["createWithDaysAndAdmin"]>(async () => calendar);
   const joinByTokenHash = t.mock.fn<AdventRepository["joinByTokenHash"]>(async () => calendar.id);
-  const app = setupApp(t, { getCurrentUser }, { createWithDaysAndAdmin, joinByTokenHash });
+  const app = await setupApp(t, { getCurrentUser }, { createWithDaysAndAdmin, joinByTokenHash });
   const contents = Array.from({ length: 25 }, (_, index) => `Surprise ${index + 1}`);
   const payload = { name: "  Family Advent  ", year: 2026, contents, userId: "other-id" };
   const request = { method: "POST", url: "/api/advent", payload } as const;
@@ -126,7 +135,7 @@ test("lists only memberships belonging to the authenticated application user", a
   const listForMember = t.mock.fn<AdventRepository["listForMember"]>(async (id) =>
     id === profile.id ? calendars : [],
   );
-  const app = setupApp(t, { getCurrentUser }, { listForMember });
+  const app = await setupApp(t, { getCurrentUser }, { listForMember });
   assert.equal((await app.inject({ url: "/api/advent" })).statusCode, 401);
   assert.equal(listForMember.mock.callCount(), 0);
   const response = await app.inject({
@@ -149,7 +158,7 @@ test("calendar detail and opening require membership and reject future days", as
   const calendar = { id: adventId, name: "Next Advent", year: 9999, isAdmin: false };
   const getCurrentUser = async (id: string) => id === providerId ? profile : { ...profile, id: "other-id" };
   const findForMember = t.mock.fn<AdventRepository["findForMember"]>(async (id) => id === profile.id ? calendar : undefined);
-  const app = setupApp(t, { getCurrentUser }, { findForMember });
+  const app = await setupApp(t, { getCurrentUser }, { findForMember });
   const url = `/api/advent/${adventId}`;
   const headers = { authorization: `Bearer ${sessionToken(providerId)}` };
   const otherHeaders = { authorization: `Bearer ${sessionToken(otherProviderId)}` };
@@ -177,7 +186,7 @@ test("requires owner access on every editor endpoint", async (t) => {
   const missingId = "b17f26d3-517f-4f4c-a2f1-ff9549cbfd94";
   const calendar = { id: adventId, name: "Advent", year: 9999 };
   const days = Array.from({ length: 25 }, (_, index) => ({ day: index + 1, content: "Surprise" }));
-  const app = setupApp(t, { async getCurrentUser() { return profile; } }, {
+  const app = await setupApp(t, { async getCurrentUser() { return profile; } }, {
     async findForMember(_userId, id) {
       if (id === adventId || id === joinedId) return { ...calendar, id, isAdmin: id === adventId };
     },
@@ -212,6 +221,52 @@ test("requires owner access on every editor endpoint", async (t) => {
   ]);
 });
 
+test("allows only the creator to read calendar settings and rotate the share link", async (t) => {
+  const calendar = { id: "eaed8160-ae43-4e71-bf7c-f91b987f27f9", name: "Family Advent", year: 2026 };
+  const oldToken = "a".repeat(43);
+  const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+  let tokenHash = hash(oldToken);
+  const replaceInviteTokenHash = t.mock.fn<AdventRepository["replaceInviteTokenHash"]>(async (_user, _id, nextHash) => {
+    tokenHash = nextHash;
+    return true;
+  });
+  const app = await setupApp(t, {
+    async getCurrentUser(subject) {
+      return subject === providerId ? profile : { ...profile, id: "joined-member" };
+    },
+  }, {
+    async findForMember(userId) { return { ...calendar, isAdmin: userId === profile.id }; },
+    replaceInviteTokenHash,
+    async joinByTokenHash(_user, candidate) { return candidate === tokenHash ? calendar.id : null; },
+  });
+  const headers = { authorization: `Bearer ${sessionToken(providerId)}` };
+  const memberHeaders = { authorization: `Bearer ${sessionToken(otherProviderId)}` };
+  const settings = { method: "GET", url: `/api/advent/${calendar.id}/settings` } as const;
+  const rotate = { method: "POST", url: `/api/advent/${calendar.id}/invitations` } as const;
+
+  for (const request of [settings, rotate]) {
+    assert.equal((await app.inject(request)).statusCode, 401);
+    assert.equal((await app.inject({ ...request, headers: memberHeaders })).statusCode, 403);
+  }
+  assert.equal(replaceInviteTokenHash.mock.callCount(), 0);
+  const settingsResponse = await app.inject({ ...settings, headers });
+  assert.equal(settingsResponse.statusCode, 200);
+  assert.deepEqual(settingsResponse.json(), calendar);
+
+  const response = await app.inject({ ...rotate, headers });
+  assert.equal(response.statusCode, 201);
+  assert.equal(response.headers["cache-control"], "no-store");
+  const { inviteUrl } = response.json();
+  assert.match(inviteUrl, /^\/advent\/join#[A-Za-z0-9_-]{43}$/);
+  const token = inviteUrl.split("#")[1];
+  assert.deepEqual(replaceInviteTokenHash.mock.calls[0]?.arguments, [profile.id, calendar.id, hash(token)]);
+  const join = (token: string) => app.inject({
+    method: "POST", url: "/api/advent/join", headers: memberHeaders, payload: { token },
+  });
+  assert.equal((await join(oldToken)).statusCode, 404);
+  assert.deepEqual((await join(token)).json(), { adventId: calendar.id });
+});
+
 test("uses the viewer's local midnight for opening and editing December doors", async (t) => {
   const calendar = { id: "advent-id", name: "Advent", year: 2026, isAdmin: true };
   const door = { day: 1, content: "Surprise", openedAt: new Date("2026-12-01T07:00:00Z") };
@@ -224,6 +279,7 @@ test("uses the viewer's local midnight for opening and editing December doors", 
     async listDays() { return [{ day: door.day, content: door.content }]; },
     async updateName() { throw new Error("Unexpected Advent rename"); },
     updateDayContent,
+    async replaceInviteTokenHash() { throw new Error("Unexpected invitation rotation"); },
     async createWithDaysAndAdmin() { return calendar; },
     async joinByTokenHash() { return null; },
     listAvailableDays,
@@ -269,7 +325,7 @@ test("provisions then returns the authenticated user with exactly the public fie
     users.set(providerId, user);
     return user;
   });
-  const app = setupApp(t, new UserService({
+  const app = await setupApp(t, new UserService({
     async findByProviderId(id) { return users.get(id); },
     insertIfAbsent,
   }, { getProfile }));
@@ -286,7 +342,7 @@ test("provisions then returns the authenticated user with exactly the public fie
 });
 
 test("returns a generic 500 when a dependency fails", async (t) => {
-  const app = setupApp(t, {
+  const app = await setupApp(t, {
     async getCurrentUser() { throw new Error("Internal dependency details"); },
   });
 

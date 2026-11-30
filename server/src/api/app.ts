@@ -46,15 +46,14 @@ export async function buildApp(
 		hookName: "onRequest",
 	});
 
-	app.after(() => {
-		registerAuthHook(app, dependencies.userService);
-		app.register(healthRoutes);
-		app.register(userRoutes);
-		app.register(adventRoutes, {
-			adventRepository: dependencies.adventRepository,
-			adventMonth: dependencies.adventMonth,
-			adventTestDate: dependencies.adventTestDate,
-		});
+	registerAuthHook(app, dependencies.userService);
+
+	app.register(healthRoutes);
+	app.register(userRoutes);
+	app.register(adventRoutes, {
+		adventRepository: dependencies.adventRepository,
+		adventMonth: dependencies.adventMonth,
+		adventTestDate: dependencies.adventTestDate,
 	});
 
 	return app;

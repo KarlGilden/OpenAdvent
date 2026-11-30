@@ -85,6 +85,12 @@ export function SharedAdventCalendar({ adventId }: SharedAdventProps) {
             <span aria-hidden="true">✎</span> Edit calendar
           </Link>
         )}
+        {calendar.isAdmin && (
+          <Link to={`/advent/${encodeURIComponent(calendar.id)}/settings`}
+            className={`mt-2 inline-flex min-h-11 items-center rounded-input px-2 text-sm text-accent hover:underline ${focusRing}`}>
+            Calendar settings
+          </Link>
+        )}
       </header>
       {retryNotice}
       <AdventCalendarGrid

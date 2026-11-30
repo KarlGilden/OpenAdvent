@@ -36,6 +36,19 @@ export class DrizzleAdventRepository implements AdventRepository {
     return calendar;
   }
 
+  async replaceInviteTokenHash(userId: string, adventId: string, tokenHash: string) {
+    const [updated] = await this.db.update(advent).set({ inviteTokenHash: tokenHash })
+      .from(adventMember)
+      .where(and(
+        eq(advent.id, adventId),
+        eq(adventMember.adventId, advent.id),
+        eq(adventMember.userId, userId),
+        eq(adventMember.isAdmin, true),
+      ))
+      .returning({ id: advent.id });
+    return Boolean(updated);
+  }
+
   async updateDayContent(adventId: string, day: number, content: string) {
     const [updated] = await this.db.update(adventDay).set({ content })
       .where(and(eq(adventDay.adventId, adventId), eq(adventDay.adventDay, day)))

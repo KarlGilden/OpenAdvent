@@ -10,6 +10,7 @@ import { Notice } from './components/ui/notice'
 import { PageShell } from './components/ui/page-shell'
 import { focusRing, pageTitleClass } from './components/ui/styles'
 import { CalendarEditPage } from './pages/calendar-edit-page'
+import { CalendarSettingsPage } from './pages/calendar-settings-page'
 import { DashboardPage } from './pages/dashboard-page'
 import { HomePage } from './pages/home-page'
 import { JoinPage } from './pages/join-page'
@@ -100,6 +101,17 @@ function NotFoundPage() {
   )
 }
 
+function CalendarSettingsRoute() {
+  const { adventId } = useParams<'adventId'>()
+  if (!adventId) return <Navigate to="/advent" replace />
+
+  return (
+    <ProtectedPage backTo={`/advent/${encodeURIComponent(adventId)}`}>
+      <CalendarSettingsPage key={adventId} adventId={adventId} />
+    </ProtectedPage>
+  )
+}
+
 export function App() {
   const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()
   if (!publishableKey) {
@@ -122,6 +134,7 @@ export function App() {
           <Route path="/advent/join" element={<ProtectedPage title="Join calendar" backTo="/advent"><JoinPage /></ProtectedPage>} />
           <Route path="/advent/:adventId" element={<CalendarRoute />} />
           <Route path="/advent/:adventId/edit" element={<CalendarRoute edit />} />
+          <Route path="/advent/:adventId/settings" element={<CalendarSettingsRoute />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SessionQueryProvider>

@@ -25,6 +25,7 @@ export interface AdventRepository {
   findForMember(userId: string, adventId: string): Promise<MemberAdvent | undefined>;
   listDays(adventId: string): Promise<AdventDayContent[]>;
   updateName(adventId: string, name: string): Promise<CreatedAdvent | undefined>;
+  replaceInviteTokenHash(userId: string, adventId: string, tokenHash: string): Promise<boolean>;
   updateDayContent(adventId: string, day: number, content: string): Promise<AdventDayContent | undefined>;
   listAvailableDays(userId: string, adventId: string, lastDay: number): Promise<AvailableAdventDay[]>;
   recordOpening(userId: string, adventId: string, day: number): Promise<boolean>;

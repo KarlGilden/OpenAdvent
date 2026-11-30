@@ -28,7 +28,10 @@ export function DashboardPage() {
             const href = `/advent/${encodeURIComponent(id)}`
             return (
               <CalendarCard key={id} href={href} name={name} year={year}
-                actions={isAdmin ? [{ label: 'Edit', href: `${href}/edit` }] : undefined} />
+                actions={isAdmin ? [
+                  { label: 'Edit', href: `${href}/edit` },
+                  { label: 'Settings', href: `${href}/settings` },
+                ] : undefined} />
             )
           })}
         </ul>

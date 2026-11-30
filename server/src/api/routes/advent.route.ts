@@ -48,6 +48,20 @@ export async function adventRoutes(app: FastifyInstance, options: {
     },
   );
 
+  app.get<{ Params: { adventId: string } }>("/api/advent/:adventId/settings", async (request, reply) => {
+    const { adventId } = request.params;
+    if (!uuid.test(adventId)) throw invalidCalendarRequest();
+    reply.header("Cache-Control", "no-store");
+    return service.getCalendarSettings(request.CurrentUserId!, adventId);
+  });
+
+  app.post<{ Params: { adventId: string } }>("/api/advent/:adventId/invitations", async (request, reply) => {
+    const { adventId } = request.params;
+    if (!uuid.test(adventId)) throw invalidCalendarRequest();
+    const invitation = await service.rotateInvitation(request.CurrentUserId!, adventId);
+    return reply.code(201).header("Cache-Control", "no-store").send(invitation);
+  });
+
   app.patch<{ Params: { adventId: string; day: string }; Body: { content?: unknown; timeZone?: unknown } }>(
     "/api/advent/:adventId/days/:day", async (request) => {
       const { adventId, day } = request.params;

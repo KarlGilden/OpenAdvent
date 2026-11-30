@@ -85,6 +85,20 @@ export class AdventService {
     return days.map((day) => ({ ...day, isEditable: day.day > pastDay }));
   }
 
+  async getCalendarSettings(userId: string, adventId: string) {
+    const { id, name, year } = await this.findOwnedCalendar(userId, adventId);
+    return { id, name, year };
+  }
+
+  async rotateInvitation(userId: string, adventId: string) {
+    await this.findOwnedCalendar(userId, adventId);
+    const token = randomBytes(32).toString("base64url");
+    if (!await this.advents.replaceInviteTokenHash(userId, adventId, hashToken(token))) {
+      throw calendarNotFound();
+    }
+    return { inviteUrl: `/advent/join#${token}` };
+  }
+
   async renameCalendar(userId: string, adventId: string, value: unknown) {
     await this.findOwnedCalendar(userId, adventId);
     const name = readCalendarName(value);
