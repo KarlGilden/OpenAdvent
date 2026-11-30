@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { isAdventDayLocked, type AdventDay } from "../domain/advent";
 import { AdventDoor } from "./advent-door";
+import { calendarFrameClass } from "./ui/styles";
 
 export type AdventContent = Readonly<Partial<Record<AdventDay, string>>>;
 export type AdventErrors = Readonly<Partial<Record<AdventDay, string>>>;
@@ -16,6 +17,7 @@ interface AdventCalendarGridProps {
 	readonly revealedContent?: AdventContent;
 	readonly errors?: AdventErrors;
 	readonly today?: Date;
+	readonly isDoorLocked?: (day: AdventDay) => boolean;
 	readonly adventMonth?: number;
 	readonly onOpenAdvent: (day: AdventDay) => void;
 }
@@ -27,6 +29,7 @@ export function AdventCalendarGrid({
 	revealedContent = NO_CONTENT,
 	errors = NO_ERRORS,
 	today = new Date(),
+	isDoorLocked = (day) => isAdventDayLocked(day, today),
 	onOpenAdvent,
 }: AdventCalendarGridProps) {
 	const openedAdventSet = useMemo(
@@ -40,23 +43,20 @@ export function AdventCalendarGrid({
 
 	return (
 		<section
-			className="calendar"
+			className={calendarFrameClass}
 			id="calendar"
 			aria-busy={loadingAdvents.length > 0}
 			aria-labelledby="calendar-title"
 		>
-			<div className="calendar__heading">
-				<p>Choose a numbered door. Opened doors wear a golden seal.</p>
-			</div>
-
-			<ol className="calendar__grid" aria-label="Advent calendar days">
+			<ol className="grid grid-cols-5 gap-[clamp(0.75rem,2vw,1.25rem)] max-[48rem]:grid-cols-3 max-[32rem]:grid-cols-2"
+				aria-label="Advent calendar days" role="list">
 				{days.map((day) => (
-					<li className="calendar__day" key={day}>
+					<li className="relative aspect-4/5 min-w-0" key={day}>
 						<AdventDoor
 							day={day}
 							isOpened={openedAdventSet.has(day)}
 							isLoading={loadingAdventSet.has(day)}
-							isLocked={isAdventDayLocked(day, today)}
+							isLocked={isDoorLocked(day)}
 							content={revealedContent[day]}
 							error={errors[day]}
 							onOpen={onOpenAdvent}
