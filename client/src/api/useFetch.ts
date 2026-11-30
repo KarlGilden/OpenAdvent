@@ -53,6 +53,7 @@ export function useFetch() {
 			},
 			body: body === undefined ? undefined : JSON.stringify(body),
 			redirect: "error",
+			credentials: "include",
 			signal,
 		});
 
