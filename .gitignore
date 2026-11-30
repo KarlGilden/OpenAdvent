@@ -2,3 +2,5 @@
 /docs
 /tickets
 /api
+.in
+.env
