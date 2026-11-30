@@ -27,6 +27,10 @@ export async function buildApp(
 		logger: { redact: ["req.headers.authorization", "req.headers.cookie"] },
 	});
 
+	const clientUrl = process.env.CLIENT_URL?.trim().replace(/\/$/, "");
+
+	app.log.info({ clientUrl }, "CORS allowed origin");
+
 	await app.register(cors, {
 		origin: [process.env.CLIENT_URL ?? ""],
 		methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
