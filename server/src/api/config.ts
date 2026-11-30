@@ -43,7 +43,7 @@ export function loadConfig(): AppConfig {
 			"ADVENT_TEST_DATE must be a valid date in YYYY-MM-DD format",
 		);
 	}
-
+	console.log("clientURL: ", process.env.CLIENT_URL);
 	return {
 		port,
 		adventMonth,

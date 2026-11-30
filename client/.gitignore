@@ -1,0 +1,11 @@
+AGENT.md
+.env
+.agents
+/docs
+node_modules/
+dist/
+coverage/
+.vite/
+*.local
+*.log
+
