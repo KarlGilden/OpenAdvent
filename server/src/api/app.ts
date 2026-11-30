@@ -7,6 +7,8 @@ import { userRoutes } from "./routes/user.route.js";
 import { adventRoutes } from "./routes/advent.route.js";
 import { registerAuthHook } from "./hooks/auth.hook.js";
 import { handleApiError } from "./error-handler.js";
+import cors from "@fastify/cors";
+import type { AppConfig } from "./config.js";
 
 interface AppDependencies {
 	clerk: { publishableKey: string; secretKey: string; jwtKey?: string };
@@ -17,9 +19,18 @@ interface AppDependencies {
 	close: () => Promise<void>;
 }
 
-export function buildApp(dependencies: AppDependencies) {
+export async function buildApp(
+	config: AppConfig,
+	dependencies: AppDependencies,
+) {
 	const app = Fastify({
 		logger: { redact: ["req.headers.authorization", "req.headers.cookie"] },
+	});
+
+	await app.register(cors, {
+		origin: [config.clientUrl],
+		methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+		credentials: true,
 	});
 
 	app.setErrorHandler(handleApiError);

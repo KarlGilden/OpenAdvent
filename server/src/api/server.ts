@@ -11,7 +11,8 @@ import { loadConfig } from "./config.js";
 const config = loadConfig();
 const database = createDatabase(config.databaseUrl);
 const clerk = createClerkClient(config.clerk);
-const app = buildApp({
+
+const app = await buildApp(config, {
 	clerk: config.clerk,
 	userService: new UserService(
 		new DrizzleUserRepository(database.db),
