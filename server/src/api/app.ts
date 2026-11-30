@@ -28,7 +28,7 @@ export async function buildApp(
 	});
 
 	await app.register(cors, {
-		origin: [config.clientUrl],
+		origin: config.clientUrl,
 		methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		credentials: true,
 	});
