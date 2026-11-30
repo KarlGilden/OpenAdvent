@@ -37,7 +37,7 @@ export async function buildApp(
 	app.setErrorHandler(handleApiError);
 	app.addHook("onClose", dependencies.close);
 
-	app.register(clerkPlugin, {
+	await app.register(clerkPlugin, {
 		...dependencies.clerk,
 		hookName: "onRequest",
 	});
